@@ -119,3 +119,44 @@ def test_same_numbers_as_in_r():
         assert (d.efficiency, d.clumping, d.evenness) == pytest.approx(
             tuple(float(r[k]) for k in ("efficiency", "clumping", "evenness")), abs=1e-7
         )
+
+
+def test_places_without_a_plot():
+    """An empty cell used to count as one more treatment."""
+    full = [list("ABCD"), list("BADC"), list("CDAB"), list("DCBA")]
+    hole = [list(r) for r in full]
+    hole[2][2] = ""
+    d = S.diagnose(hole)
+    assert d.treatments == 4 and 0.9 < d.efficiency < 1
+    g, _ = S.codes(hole)
+    assert g[2, 2] == -1 and S.diagnose([[None if x == "" else x for x in r] for r in hole]) == d
+    # the efficiency from least squares without the missing plot
+    r, c = np.indices((4, 4))
+    keep = g.ravel() >= 0
+    Z = np.hstack([np.eye(4)[r.ravel()], np.eye(4)[c.ravel()]])[keep]
+    X = np.eye(4)[g.ravel()[keep]]
+    M = np.eye(keep.sum()) - Z @ np.linalg.pinv(Z)
+    n = X.sum(0)
+    e = np.linalg.eigvalsh(X.T @ M @ X / np.sqrt(np.outer(n, n)))[1:]
+    assert d.efficiency == pytest.approx(3 / np.sum(1 / e))
+    assert S.compare_with_random(hole, 50, 1)["efficiency"] > 0
+    y = S.sonify(hole, drone=0)  # plot 11 of 16 is a pause
+    assert np.abs(y[int(10.1 / 16 * y.size) : int(10.9 / 16 * y.size)]).max() < 1e-9
+
+
+def test_command_line(tmp_path, capsys):
+    from sonifydoe.cli import main
+
+    layout = Path(__file__).parents[1] / "examples" / "layout.csv"
+    wav, midi = tmp_path / "f.wav", tmp_path / "f.mid"
+    assert main([str(layout), "--wav", str(wav), "--midi", str(midi), "--seconds", "1"]) == 0
+    out = capsys.readouterr().out
+    assert "4 x 4 plots, 4 treatments" in out and "clumping" in out
+    assert wav.stat().st_size > 80_000 and midi.read_bytes()[:4] == b"MThd"
+    f = tmp_path / "l.csv"
+    f.write_text("A;B\nB;A\n", encoding="utf-8-sig")
+    assert S.read_layout(f) == [["A", "B"], ["B", "A"]]
+    f.write_text("A,B\nB\n")
+    with pytest.raises(SystemExit):
+        main([str(f)])
+    assert "same number of cells" in capsys.readouterr().err
