@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sonify-doe: Hear the faults of a field layout</title>
+<meta name="description" content="Turns an experimental design into five seconds of sound: clean layouts are in tune, confounded and clumped ones are not.">
+<style>
+:root{--bg:#fff;--panel:#f7f7f5;--ink:#191919;--muted:#5f5f5f;--line:#dcdcd8;--grid:#e7e7e7;--s1:#257de0;--s2:#e0601f;--s3:#009e7f;--grey:#9a9a9a;--cell:#ecebe6}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--panel:#222;--ink:#efefef;--muted:#a8a8a8;--line:#3b3b3b;--grid:#303030;--s1:#4b9cf2;--s2:#e06a2c;--s3:#10a585;--grey:#7d7d7d;--cell:#333}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:960px;margin:0 auto;padding:32px 16px 64px}h1{font-size:1.9rem;line-height:1.25;margin:0 0 .4em}h2{font-size:1.35rem;margin:2.2em 0 .3em;padding-top:.6em;border-top:1px solid var(--line)}
+p{max-width:46em;margin:.5em 0 1em}a{color:var(--s1)}nav{font:14px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px 18px;margin:1em 0}
+.demo{font:14px/1.45 system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.c{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:10px}
+label{display:flex;flex-direction:column;gap:2px;color:var(--muted);flex:1 1 150px;max-width:230px}
+output{color:var(--ink);font-variant-numeric:tabular-nums}input[type=range]{width:100%;min-height:28px;accent-color:var(--s1)}
+select,button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 12px;min-height:42px}button{cursor:pointer}button:hover{border-color:var(--s1)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}svg text{font:12px system-ui,sans-serif;fill:var(--muted)}svg text.i{fill:var(--ink)}svg text.m{text-anchor:middle;dominant-baseline:central}
+.stats{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0}.stats b{display:block;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}.stats span{color:var(--muted);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted);margin:4px 0}.key i{display:inline-block;width:18px;height:3px;margin-right:6px;vertical-align:middle}.key i.b{height:12px;width:12px;border-radius:2px}
+.note{color:var(--muted);font-size:13px;margin:.6em 0 0;max-width:none}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 24px}.two h3{font-size:14px;margin:0 0 6px;font-weight:600}
+.wrap{position:relative}.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:12px;color:var(--ink);white-space:nowrap;display:none}
+table{border-collapse:collapse;font:14px system-ui,sans-serif}td,th{border-bottom:1px solid var(--line);padding:5px 14px 5px 0;text-align:right;font-variant-numeric:tabular-nums}th{color:var(--muted);font-weight:500}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body><main>
+<h1>Hear the faults of a field layout</h1>
+<p>A good layout spreads the treatments over rows, columns and neighbours. Here the three usual faults become three things that an ear notices: a chord that is out of tune, a tone that beats, and a low rumble.</p>
+<nav><a href="#field">A field</a><a href="#matrix">Aliased effects</a><a href="#limits">What it cannot tell</a><a href="https://github.com/lunganlungpg/sonify-doe/blob/main/docs/methods.md">Maths</a><a href="https://github.com/lunganlungpg/sonify-doe">Code</a></nav>
+<section id="field"><h2>1. Listen to a field</h2>
+<p>Each treatment is one note. The field is read row by row, like text. Under it lies a chord that carries the faults. Click a plot to change its treatment.</p>
+<div class="demo"><div class="c"><label>Layout<select id="kind"><option value="latin">Latin square</option><option value="blocks">Randomised blocks (rows)</option><option value="random">Completely random</option><option value="cluster">Clustered</option><option value="diag">Systematic diagonal</option></select></label>
+<label>Treatments <output id="n-o"></output><input type="range" id="n" min="4" max="12" value="6"></label><label>Seconds <output id="sec-o"></output><input type="range" id="sec" min="3" max="12" value="5"></label></div>
+<div class="c"><button id="play">Play</button><button id="stop">Stop</button><button id="new">New draw</button><button id="wav">Save as WAV</button></div>
+<div id="st"></div><div id="f"></div><p class="note" id="why"></p></div></section>
+<section id="matrix"><h2>2. Listen to a fraction</h2>
+<p>In a fractional factorial some effects cannot be told apart. Each square compares two columns. Uncorrelated columns sound as a pure fifth. The stronger they are mixed up, the closer the chord comes to a tritone.</p>
+<div class="demo"><div class="c"><label style="max-width:none">Design<select id="des"><option value="iv">4 factors in 8 runs, D = ABC</option><option value="iii">5 factors in 8 runs, D = AB, E = AC</option><option value="full">3 factors in 8 runs, complete</option><option value="pb">5 factors in 12 runs, Plackett–Burman</option></select></label></div>
+<div id="cor"></div><p class="note" id="pair">Click a square to hear it.</p></div></section>
+<section id="limits"><h2>3. What the ear cannot tell</h2>
+<p>Choose “Systematic diagonal” above. It is as pure as a Latin square drawn at random, apart from a faint rumble, but it was never randomised. No picture and no sound of a single layout can show how it was drawn. In the other direction, a completely random field of 4 × 4 plots is almost always out of tune, although nothing went wrong.</p>
+<p>So take the sound as a quick check for clumps and confounding, not as a test of the randomisation. No listening test with people has been done.</p></section>
+</main>
+<script>
+/* small helpers: matrices, random numbers, charts */
+const $=id=>document.getElementById(id),val=id=>+$(id).value,out=(id,t)=>{$(id+'-o').textContent=t};
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−'):'–';
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=u=>Math.sqrt(-2*Math.log(1-u()))*Math.cos(2*Math.PI*u());
+const shuffle=(a,u)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(u()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=n=>Array.from({length:n},(_,i)=>i),zeros=(n,m)=>range(n).map(()=>new Array(m).fill(0));
+const T=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+const mul=(A,B)=>{const m=B[0].length;return A.map(r=>{const o=new Array(m).fill(0);r.forEach((a,k)=>{if(a)for(let j=0;j<m;j++)o[j]+=a*B[k][j]});return o})};
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...range(n).map(j=>+(i===j))]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=c;j<2*n;j++)M[c][j]/=d;for(let r=0;r<n;r++)if(r!==c&&M[r][c]){const f=M[r][c];for(let j=c;j<2*n;j++)M[r][j]-=f*M[c][j]}}return M.map(r=>r.slice(n))}
+const trace=A=>A.reduce((s,r,i)=>s+r[i],0);
+function ticks(a,b,n=5){const r=(b-a)/n,p=10**Math.floor(Math.log10(r)),s=[1,2,5,10].find(k=>k*p>=r*.999)*p,o=[];for(let t=Math.ceil(a/s-1e-9)*s;t<=b+s*1e-9;t+=s)o.push(+t.toPrecision(12));return o}
+const short=t=>Math.abs(t)>=1e5?t.toLocaleString('en-US',{notation:'compact'}):(''+(+t.toPrecision(6))).replace('-','−');
+/* line and point chart: {x:[a,b], y:[a,b], xl, yl, h, series:[{name,color,pts,dash,dots,area}], marks:[{x|y,label}], fx, fy} */
+function chart(id,o){const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),H=o.h||270,L=58,R=16,TT=26,B=42,X=v=>L+(v-o.x[0])/(o.x[1]-o.x[0])*(W-L-R),Y=v=>H-B-(v-o.y[0])/(o.y[1]-o.y[0])*(H-B-TT),cl=v=>Math.max(o.y[0],Math.min(o.y[1],v));
+const fx=o.fx||short,fy=o.fy||short;let s='';
+for(const t of(o.yt||ticks(...o.y)))s+=`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${fy(t)}</text>`;
+for(const t of(o.xt||ticks(...o.x,W<500?4:7)))s+=`<text x="${X(t)}" y="${H-B+18}" text-anchor="middle">${fx(t)}</text>`;
+s+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--grey)"/><text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle">${o.xl||''}</text><text x="${L-46}" y="14">${o.yl||''}</text>`;
+for(const m of o.marks||[]){if('x' in m&&m.x>=o.x[0]&&m.x<=o.x[1]){const e=X(m.x)>W*.7;s+=`<line x1="${X(m.x)}" x2="${X(m.x)}" y1="${TT}" y2="${H-B}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${X(m.x)+(e?-5:5)}" y="${TT+10}" text-anchor="${e?'end':'start'}">${m.label||''}</text>`}
+if('y' in m&&m.y>=o.y[0]&&m.y<=o.y[1])s+=`<line x1="${L}" x2="${W-R}" y1="${Y(m.y)}" y2="${Y(m.y)}" stroke="var(--grey)" stroke-dasharray="3 3"/><text class="i" x="${W-R}" y="${Y(m.y)-5}" text-anchor="end">${m.label||''}</text>`}
+for(const q of o.series){const p=q.pts.filter(a=>Number.isFinite(a[1]));if(q.dots)for(const a of p)s+=`<circle cx="${X(a[0]).toFixed(1)}" cy="${Y(cl(a[1])).toFixed(1)}" r="${q.r||4}" fill="${q.color}" stroke="var(--panel)" stroke-width="1.5"${a[2]?`><title>${a[2]}</title></circle>`:'/>'}`;
+if(!q.dots||q.line)s+=`<path d="${p.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(cl(a[1])).toFixed(1)).join('')}" fill="none" stroke="${q.color}" stroke-width="2"${q.dash?' stroke-dasharray="6 4"':''}/>`}
+el.className='wrap';el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||o.yl||''}">${s}<line class="h" y1="${TT}" y2="${H-B}" stroke="var(--grey)" visibility="hidden"/></svg><div class="tip"></div>`;
+const L0=o.series.filter(q=>!q.dots||q.line);if(!L0.length)return;const v=el.firstChild,h=v.querySelector('.h'),tip=el.lastChild;
+v.onpointermove=e=>{const b=v.getBoundingClientRect(),x=o.x[0]+((e.clientX-b.left)*W/b.width-L)/(W-L-R)*(o.x[1]-o.x[0]);if(x<o.x[0]||x>o.x[1]){v.onpointerleave();return}const nr=q=>q.pts.reduce((a,c)=>Math.abs(c[0]-x)<Math.abs(a[0]-x)?c:a),a=nr(L0[0]);h.setAttribute('x1',X(a[0]));h.setAttribute('x2',X(a[0]));h.setAttribute('visibility','visible');tip.innerHTML=(o.xn||'')+' '+fx(a[0])+L0.map(q=>`<br>${q.name}: ${(o.ft||fy)(nr(q)[1])}`).join('');tip.style.display='block';const px=X(a[0])*b.width/W;tip.style.left=Math.max(0,Math.min(b.width-tip.offsetWidth,px+10))+'px';tip.style.top='26px'};
+v.onpointerleave=()=>{h.setAttribute('visibility','hidden');tip.style.display='none'}}
+const key=(id,k)=>{$(id).className='key';$(id).innerHTML=k.map(([c,t,b])=>`<span><i${b?' class="b"':''} style="background:${c}"></i>${t}</span>`).join('')};
+const stats=(id,s)=>{$(id).className='stats';$(id).innerHTML=s.map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('')};
+/* field map: cell(r,c) gives null or {t:text, a:strength 0..1, color, b:border, title} */
+function field(id,R,C,cell,click,max=460){const w=44,el=$(id);let s='';for(let r=0;r<R;r++)for(let c=0;c<C;c++){const q=cell(r,c);const at=`x="${c*w+1.5}" y="${r*w+1.5}" width="${w-3}" height="${w-3}" rx="3"`;
+if(!q){s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="transparent" stroke="var(--line)" stroke-dasharray="3 3"/></g>`;continue}
+s+=`<g data-r="${r}" data-c="${c}"><rect ${at} fill="var(--cell)"/>${q.a?`<rect ${at} fill="${q.color||'var(--s1)'}" opacity="${Math.min(1,q.a).toFixed(3)}"/>`:''}${q.b?`<rect ${at} fill="none" stroke="${q.b}" stroke-width="3"/>`:''}<text class="m i" x="${c*w+w/2}" y="${r*w+w/2}" style="font-size:${(''+(q.t??'')).length>2?12:15}px${q.ink?';fill:'+q.ink:''}">${q.t??''}</text>${q.title?`<title>${q.title}</title>`:''}</g>`}
+el.innerHTML=`<svg viewBox="0 0 ${C*w} ${R*w}" style="max-width:${Math.min(max,C*w)}px${click?';cursor:pointer':''}" role="img" aria-label="Field layout">${s}</svg>`;if(click)el.firstChild.onclick=e=>{const g=e.target.closest('g');if(g)click(+g.dataset.r,+g.dataset.c)}}
+let bars=(id,rows,o={})=>{const el=$(id),W=Math.max(320,Math.min(900,el.clientWidth||640)),h=30,L=o.left||150,R=64,m=o.max||Math.max(...rows.map(r=>r[1]).filter(Number.isFinite)),H=rows.length*h+6;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.alt||'Bar chart'}">`+rows.map(([n,v,c],i)=>{const b=Number.isFinite(v)?Math.max(0,Math.min(1,v/m))*(W-L-R):0,rx=o.ref!=null?o.ref/m*(W-L-R):-1,tx=rx>=b-1&&rx<b+44?rx+6:b+6;return`<text class="i" x="${L-8}" y="${i*h+20}" text-anchor="end">${n}</text><rect x="${L}" y="${i*h+7}" width="${b.toFixed(1)}" height="18" rx="3" fill="${c||'var(--s1)'}"><title>${n}: ${(o.f||fmt)(v)}</title></rect><text class="i" x="${L+tx}" y="${i*h+20}">${(o.f||fmt)(v)}</text>`}).join('')+(o.ref!=null?`<line x1="${L+o.ref/m*(W-L-R)}" x2="${L+o.ref/m*(W-L-R)}" y1="2" y2="${H-2}" stroke="var(--ink)" stroke-dasharray="3 3"/>`:'')+'</svg>'};
+const live=(ids,f)=>{ids.forEach(i=>$(i).oninput=f);window.addEventListener('resize',f);f()};
+const AB='ABCDEFGHIJKL',RATE=44100,PENTA=[0,3,5,7,10],PART=[1,.5,.33,.25];
+let G=[],seed=1,ctx=null,src=null,timer=0;
+function make(k,n,u){const cyc=range(n).map(i=>range(n).map(j=>(i+j)%n));
+if(k==='diag')return cyc;if(k==='latin'){const r=shuffle(range(n),u),c=shuffle(range(n),u),t=shuffle(range(n),u);return r.map(i=>c.map(j=>t[cyc[i][j]]))}
+if(k==='blocks')return range(n).map(()=>shuffle(range(n),u));
+if(k==='random'){const a=shuffle(range(n*n).map(i=>i%n),u);return range(n).map(i=>a.slice(i*n,i*n+n))}
+return n%2?range(n).map(i=>Array(n).fill(i)):range(n).map(i=>range(n).map(j=>2*Math.floor(i/2)+(j>=n/2?1:0)))}
+function diagnose(g){const R=g.length,C=g[0].length,flat=g.flat(),lab=[...new Set(flat)],v=lab.length,N=R*C,h=g.map(r=>r.map(x=>lab.indexOf(x)));if(v<2)return{e:0,c:1,h:0,N};
+const r=Array(v).fill(0),nr=zeros(v,R),nc=zeros(v,C);h.forEach((q,i)=>q.forEach((t,j)=>{r[t]++;nr[t][i]++;nc[t][j]++}));
+const M=range(v).map(a=>range(v).map(b=>((a===b?r[a]:0)-nr[a].reduce((s,x,i)=>s+x*nr[b][i],0)/C-nc[a].reduce((s,x,i)=>s+x*nc[b][i],0)/R+r[a]*r[b]/N)/Math.sqrt(r[a]*r[b])+Math.sqrt(r[a]*r[b])/N)),I=inv(M),tr=I?trace(I)-1:Infinity,e=tr>1e7||tr<0?0:(v-1)/tr;
+let m=0,w=0,like=0;const pr={},p=r.map(x=>x/N),pair=(a,b)=>{w++;for(let t=0;t<v;t++)m+=((a===t)-p[t])*((b===t)-p[t]);if(a===b)like++;else{const k=Math.min(a,b)*v+Math.max(a,b);pr[k]=(pr[k]||0)+1}};
+h.forEach((q,i)=>q.forEach((t,j)=>{if(j+1<C)pair(t,q[j+1]);if(i+1<R)pair(t,h[i+1][j])}));
+const u=w-like,c=m/w/p.reduce((s,x)=>s+x*(1-x),0),H=!u?0:v===2?1:-Object.values(pr).reduce((s,x)=>s+x/u*Math.log(x/u),0)/Math.log(v*(v-1)/2);return{e,c,h:H,N}}
+const clip=x=>Math.min(1,Math.max(0,x)),ratio=e=>2**(.5+clip(e)*(Math.log2(1.5)-.5)),beatOf=d=>14*clip((d.c+1/(d.N-1))/(1+1/(d.N-1)));
+function synth(g,sec){const d=diagnose(g),n=Math.round(sec*RATE),y=new Float32Array(n),half=beatOf(d)/2,q=ratio(d.e),w=2*Math.PI/RATE,C=g[0].length,flat=g.flat(),ru=.6*(1-clip(d.h));let start=0,cur=-1,last=-1,f=0;
+for(let i=0;i<n;i++){let s=ru*Math.sin(w*41.2*i);for(let k=1;k<5;k++){const a=PART[k-1];s+=a*(.5*Math.sin(w*k*(110-half)*i)+.5*Math.sin(w*k*(110+half)*i)+Math.sin(w*k*110*q*i))}
+const pl=Math.min(flat.length-1,Math.floor(i/n*flat.length));if(pl!==last){if(flat[pl]!==cur||pl%C===0){cur=flat[pl];start=i;f=220*2**(Math.floor(cur/5)+PENTA[cur%5]/12)}last=pl}
+const t=i-start,ed=Math.min(1,t/260);y[i]=(.24*s+.21*ed*(Math.sin(w*f*t)+.3*Math.sin(2*w*f*t))*Math.exp(-1.5*t/RATE))*Math.min(1,i/1500,(n-i)/1500)}
+let m=1;for(const x of y)m=Math.max(m,Math.abs(x));return y.map(x=>x/m)}
+function stop(){cancelAnimationFrame(timer);if(src){try{src.stop()}catch{}src=null}document.querySelectorAll('#f .now').forEach(e=>e.remove())}
+function playSignal(y,tick){stop();ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();const b=ctx.createBuffer(1,y.length,RATE);b.copyToChannel(y,0);src=ctx.createBufferSource();src.buffer=b;src.connect(ctx.destination);const t0=ctx.currentTime,me=src;src.onended=()=>{if(src===me)stop()};src.start();
+if(tick){const go=()=>{if(src!==me)return;tick((ctx.currentTime-t0)/b.duration);timer=requestAnimationFrame(go)};go()}}
+function draw(){const n=G.length,d=diagnose(G);field('f',n,n,(r,c)=>({t:AB[G[r][c]],a:.08+.75*G[r][c]/(n-1),title:'Plot '+(r+1)+', '+(c+1)}),(r,c)=>{stop();G[r][c]=(G[r][c]+1)%n;draw()});
+const ce=1200*Math.log2(ratio(d.e));stats('st',[[fmt(100*d.e,0)+' %','kept after rows and columns'],[fmt(ce,0)+' cents','chord (702 is pure)'],[fmt(beatOf(d),1)+' per s','beats from clumps'],[fmt(d.h,2),'evenness of neighbours']]);
+$('why').textContent=d.e<.01?'Some comparison between treatments is lost completely in the rows or columns: the chord is a tritone.':beatOf(d)>1?'Equal treatments lie together more often than by chance: the low tone beats.':d.e>.995?'Rows and columns take nothing away: a pure fifth.':'Rows and columns take a part of the information away: the fifth is slightly flat.'}
+function fresh(){stop();const n=val('n');G=make($('kind').value,n,rng(seed));draw()}
+$('kind').oninput=fresh;$('n').oninput=()=>{out('n',val('n'));fresh()};$('sec').oninput=()=>out('sec',val('sec'));$('new').onclick=()=>{seed++;fresh()};$('stop').onclick=stop;
+$('play').onclick=()=>{const n=G.length;let old=-1;playSignal(synth(G,val('sec')),p=>{const k=Math.min(n*n-1,Math.floor(p*n*n));if(k===old)return;old=k;document.querySelectorAll('#f .now').forEach(e=>e.remove());const g=$('f').querySelectorAll('g')[k],r=g.firstChild.cloneNode();r.setAttribute('class','now');r.setAttribute('fill','none');r.setAttribute('stroke','var(--s2)');r.setAttribute('stroke-width',4);g.append(r)})};
+$('wav').onclick=()=>{const y=synth(G,val('sec')),b=new DataView(new ArrayBuffer(44+2*y.length)),s=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));s(0,'RIFF');b.setUint32(4,36+2*y.length,true);s(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,RATE,true);b.setUint32(28,2*RATE,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,'data');b.setUint32(40,2*y.length,true);y.forEach((v,i)=>b.setInt16(44+2*i,v*32767,true));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));a.download='field.wav';a.click()};
+const DES={full:['ABC',{}],iv:['ABCD',{D:'ABC'}],iii:['ABCDE',{D:'AB',E:'AC'}]};
+function columns(k){let base={};if(k==='pb'){const g=[1,1,-1,1,1,1,-1,-1,-1,1,-1];'ABCDE'.split('').forEach((f,j)=>base[f]=[...range(11).map(i=>g[(j-i+22)%11]),-1])}else{const[f,gen]=DES[k];'ABC'.split('').forEach((x,j)=>base[x]=range(8).map(i=>i>>j&1?1:-1));for(const x in gen)base[x]=range(8).map(i=>[...gen[x]].reduce((s,c)=>s*base[c][i],1))}
+const f=Object.keys(base),o=f.map(x=>[x,base[x]]);f.forEach((a,i)=>f.slice(i+1).forEach(b=>o.push([a+b,base[a].map((x,k)=>x*base[b][k])])));return o}
+function cor(){const c=columns($('des').value),m=c.length,n=c[0][1].length,r=(i,j)=>Math.abs(c[i][1].reduce((s,x,k)=>s+x*c[j][1][k],0))/n;
+field('cor',m,m+1,(i,j)=>j===0?{t:c[i][0]}:j-1===i?{t:c[i][0]}:j-1<i?{t:r(i,j-1)>.01?fmt(r(i,j-1),r(i,j-1)>.99?0:2):'',a:.02+.9*r(i,j-1),color:'var(--s2)'}:null,(i,j)=>{if(!j||j-1>=i)return;const q=r(i,j-1),R=ratio(1-q),y=new Float32Array(1.6*RATE);for(let t=0;t<y.length;t++){let s=0;for(let k=1;k<5;k++)s+=PART[k-1]*(Math.sin(2*Math.PI*k*220*t/RATE)+Math.sin(2*Math.PI*k*220*R*t/RATE));y[t]=.2*s*Math.min(1,t/1500,(y.length-t)/1500)}
+playSignal(y);$('pair').textContent=`${c[i][0]} and ${c[j-1][0]}: correlation ${fmt(q,2)}. `+(q>.99?'The two effects are aliased. This experiment can only give their sum or difference.':q>.01?'Partly mixed: one disturbs the estimate of the other.':'Independent: a pure fifth.')},620)}
+$('des').oninput=()=>{cor();$('pair').textContent='Click a square to hear it.'};out('n',6);out('sec',5);fresh();cor();
+</script>
+</body>
+</html>
