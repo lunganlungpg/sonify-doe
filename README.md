@@ -15,7 +15,8 @@ git clone https://github.com/lunganlungpg/sonify-doe
 cd sonify-doe
 pip install -e ".[dev]"
 pytest
-python examples/run.py      # rebuilds results/ and assets/, a few seconds
+sonify-layout examples/layout.csv --wav field.wav    # your layout: a CSV file that looks like the field
+python examples/run.py                               # rebuilds results/ and assets/, a few seconds
 ```
 
 ```python

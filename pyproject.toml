@@ -20,6 +20,9 @@ dev = ["pytest>=8", "ruff==0.17.8", "matplotlib>=3.9"]
 Homepage = "https://lunganlungpg.github.io/sonify-doe/"
 Source = "https://github.com/lunganlungpg/sonify-doe"
 
+[project.scripts]
+sonify-layout = "sonifydoe.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

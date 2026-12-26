@@ -1,5 +1,6 @@
 """Hear the faults of a field layout."""
 
+from .cli import read_layout
 from .layouts import blocks, clustered, diagonal, latin_square, random_layout
 from .metrics import (
     Diagnosis,
@@ -46,6 +47,7 @@ __all__ = [
     "listen",
     "pitch",
     "random_layout",
+    "read_layout",
     "roughness",
     "sonify",
     "sonify_pair",

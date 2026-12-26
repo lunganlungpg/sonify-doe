@@ -48,11 +48,15 @@ def _fade(n, edge):
 
 
 def scan(g: np.ndarray) -> list[tuple[int, int, int]]:
-    """(treatment, first plot, number of plots) row by row; equal neighbours become one long note."""
+    """(treatment, first plot, number of plots) row by row; equal neighbours become one long note.
+
+    Places without a plot are left out: they become a pause.
+    """
     flat, out, start = g.ravel(), [], 0
     for i in range(1, flat.size + 1):
         if i == flat.size or flat[i] != flat[start] or i % g.shape[1] == 0:
-            out.append((int(flat[start]), start, i - start))
+            if flat[start] >= 0:
+                out.append((int(flat[start]), start, i - start))
             start = i
     return out
 
@@ -65,7 +69,7 @@ def sonify(grid, seconds: float = 5.0, melody: float = 0.6, drone: float = 0.8) 
     t = np.arange(n) / RATE
     y = np.zeros(n)
     if drone:
-        half = beat(d.clumping, g.size) / 2
+        half = beat(d.clumping, int((g >= 0).sum())) / 2
         for k, a in enumerate(PARTIALS, 1):
             y += a * 0.5 * np.sin(2 * np.pi * k * (ROOT - half) * t)
             y += a * 0.5 * np.sin(2 * np.pi * k * (ROOT + half) * t)
@@ -167,7 +171,7 @@ def write_midi(path, grid, seconds: float = 5.0) -> Path:
     g, _ = codes(grid)
     d = diagnose(grid)
     ticks = 960 * seconds  # 480 per quarter note, 120 quarter notes per minute
-    half = beat(d.clumping, g.size) / 2
+    half = beat(d.clumping, int((g >= 0).sum())) / 2
     events = []
 
     def note(channel, f, start, stop, loud):
