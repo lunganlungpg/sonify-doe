@@ -1,0 +1,21 @@
+size,rougher,than,probability
+4,clustered,completely random,1
+4,completely random,Latin square,1
+4,completely random,randomised blocks,0.81
+4,randomised blocks,Latin square,1
+4,systematic diagonal,Latin square,0.5
+6,clustered,completely random,1
+6,completely random,Latin square,1
+6,completely random,randomised blocks,0.916
+6,randomised blocks,Latin square,1
+6,systematic diagonal,Latin square,0.5
+8,clustered,completely random,1
+8,completely random,Latin square,1
+8,completely random,randomised blocks,0.989
+8,randomised blocks,Latin square,1
+8,systematic diagonal,Latin square,0.5
+12,clustered,completely random,1
+12,completely random,Latin square,1
+12,completely random,randomised blocks,1
+12,randomised blocks,Latin square,1
+12,systematic diagonal,Latin square,0.5

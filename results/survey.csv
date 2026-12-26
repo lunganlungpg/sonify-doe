@@ -1,0 +1,21 @@
+size,layout,efficiency,clumping,evenness,cents,beats,roughness
+4,Latin square,1,-0.333,0.943,702,0,0.225
+4,randomised blocks,0.651,-0.169,0.946,666,0.139,0.275
+4,completely random,0.491,-0.0631,0.946,650,0.571,0.308
+4,systematic diagonal,1,-0.333,0.774,702,0,0.225
+4,clustered,0,0.556,0.774,600,8.17,0.47
+6,Latin square,1,-0.2,0.957,702,0,0.225
+6,randomised blocks,0.789,-0.0991,0.958,680,0.0291,0.257
+6,completely random,0.659,-0.0282,0.959,667,0.298,0.283
+6,systematic diagonal,1,-0.2,0.662,702,0,0.225
+6,clustered,0,0.64,0.712,600,9.1,0.47
+8,Latin square,1,-0.143,0.964,702,0,0.225
+8,randomised blocks,0.857,-0.0728,0.964,687,0.00438,0.247
+8,completely random,0.744,-0.0157,0.964,676,0.183,0.269
+8,systematic diagonal,1,-0.143,0.624,702,0,0.225
+8,clustered,0,0.673,0.676,600,9.5,0.47
+12,Latin square,1,-0.0909,0.97,702,0,0.225
+12,randomised blocks,0.908,-0.0454,0.971,693,0.000331,0.24
+12,completely random,0.832,-0.00626,0.971,685,0.103,0.255
+12,systematic diagonal,1,-0.0909,0.593,702,0,0.225
+12,clustered,0,0.702,0.637,600,9.86,0.469
